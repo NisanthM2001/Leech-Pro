@@ -511,16 +511,6 @@ async def get_user_settings(from_user, stype="main"):
         btns = buttons.build_menu(2)
 
     elif stype == "general":
-        if user_dict.get("DEFAULT_UPLOAD", ""):
-            default_upload = user_dict["DEFAULT_UPLOAD"]
-        elif "DEFAULT_UPLOAD" not in user_dict:
-            default_upload = Config.DEFAULT_UPLOAD
-        du = "GDRIVE API" if default_upload == "gd" else "RCLONE"
-        dur = "GDRIVE API" if default_upload != "gd" else "RCLONE"
-        buttons.data_button(
-            f"Swap to {dur} Mode", f"userset {user_id} {default_upload}"
-        )
-
         user_tokens = user_dict.get("USER_TOKENS", False)
         tr = "USER" if user_tokens else "OWNER"
         trr = "OWNER" if user_tokens else "USER"
@@ -548,7 +538,6 @@ async def get_user_settings(from_user, stype="main"):
         text = f"""⌬ <b>General Settings :</b>
 ┟ <b>Name</b> → {user_name}
 ┃
-┠ <b>Default Upload Package</b> → <b>{du}</b>
 ┠ <b>Default Usage Mode</b> → <b>{tr}'s</b> token/config
 ┖ <b>Remove Link in Name</b> → <b>{'Enabled' if remove_url else 'Disabled'}</b>
 """
@@ -971,8 +960,6 @@ async def get_user_settings(from_user, stype="main"):
    {drive_cat_display}"""
     elif stype == "mirror":
         buttons.data_button("Default Gdrive ID", f"userset {user_id} menu GDRIVE_ID")
-        buttons.data_button("Default Index URL", f"userset {user_id} menu INDEX_URL")
-        buttons.data_button("Token.pickle", f"userset {user_id} menu TOKEN_PICKLE")
         if (
             user_dict.get("STOP_DUPLICATE", False)
             or "STOP_DUPLICATE" not in user_dict
@@ -988,30 +975,23 @@ async def get_user_settings(from_user, stype="main"):
                 f"userset {user_id} tog STOP_DUPLICATE t",
             )
             sd_msg = "Disabled"
-        buttons.data_button(
-            "User Drive Categories", f"userset {user_id} menu DRIVE_CAT", "header"
-        )
         buttons.data_button("Back", f"userset {user_id} back", "footer")
         buttons.data_button(
             "Close", f"userset {user_id} close", "footer", style=ButtonStyle.DANGER
         )
 
-        tokenmsg = "Exists" if await aiopath.exists(token_pickle) else "Not Exists"
         if user_dict.get("GDRIVE_ID", False):
             gdrive_id = user_dict["GDRIVE_ID"]
         elif GI := Config.GDRIVE_ID:
             gdrive_id = GI
         else:
             gdrive_id = "None"
-        index = user_dict["INDEX_URL"] if user_dict.get("INDEX_URL", False) else "None"
         btns = buttons.build_menu(2)
 
         text = f"""⌬ <b>Mirror Settings (GDrive) :</b>
 ┟ <b>Name</b> → {user_name}
 ┃
 ┠ <b>Gdrive ID</b> → <code>{gdrive_id}</code>
-┠ <b>Index URL</b> → <code>{index}</code>
-┠ <b>GDrive token.pickle</b> → <b>{tokenmsg}</b>
 ┖ <b>Stop Duplicate</b> → <b>{sd_msg}</b>"""
 
     elif stype == "mega":

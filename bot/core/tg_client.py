@@ -48,7 +48,7 @@ class TgClient:
         kwargs["parse_mode"] = enums.ParseMode.HTML
         kwargs["in_memory"] = True
         for param, value in {
-            "max_concurrent_transmissions": 8,
+            "max_concurrent_transmissions": 3,
             "skip_updates": False,
         }.items():
             if param in signature(Client.__init__).parameters:

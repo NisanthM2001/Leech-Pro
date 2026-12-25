@@ -33,7 +33,7 @@ WEB_ACCESS_PASSWORD = (
 # Hyper Tg Downloader
 HELPER_TOKENS = ""
 STREAM_TOKENS = ""
-USE_HYPER = True
+USE_HYPER = False
 
 # MegaAPI v4.30
 MEGA_EMAIL = ""

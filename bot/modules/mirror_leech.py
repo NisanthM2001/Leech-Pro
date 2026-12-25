@@ -542,6 +542,14 @@ class Mirror(TaskListener):
             await add_nzb(self, path)
         elif self.is_seedr:
             await add_seedr_download(self, path)
+        elif (
+            isinstance(self.link, str)
+            and (is_magnet(self.link) or self.link.endswith(".torrent"))
+            and not Config.DISABLE_SEEDR
+            and all(_seedr_creds(self.user_id))
+        ):
+            self.is_seedr = True
+            await add_seedr_download(self, path)
         elif is_rclone_path(self.link):
             await add_rclone_download(self, f"{path}/")
         elif is_gdrive_link(self.link) or is_gdrive_id(self.link):
@@ -606,10 +614,6 @@ async def auto_link_menu(client, message):
     buttons = ButtonMaker()
     buttons.data_button("Leech", f"autolink {user_id} leech")
     buttons.data_button("Mirror", f"autolink {user_id} mirror")
-    buttons.data_button("qBit Leech", f"autolink {user_id} qbleech")
-    buttons.data_button("qBit Mirror", f"autolink {user_id} qbmirror")
-    buttons.data_button("Seedr Leech", f"autolink {user_id} seedrleech")
-    buttons.data_button("Seedr Mirror", f"autolink {user_id} seedrmirror")
     buttons.data_button("Cancel", f"autolink {user_id} close", position="footer")
     await send_message(
         message,

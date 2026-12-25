@@ -244,6 +244,26 @@ async def add_seedr_download(listener, path):
         err_msg = f"{e}".strip()
         err_lower = err_msg.lower()
         if "not enough space" in err_lower or "queue is full" in err_lower:
+            try:
+                _, space_used = await seedr_client.get_space()
+            except Exception:
+                space_used = 0
+            if space_used == 0 and not Config.DISABLE_TORRENTS:
+                from .qbit_download import add_qb_torrent
+
+                listener.is_seedr = False
+                listener.is_qbit = True
+                await send_message(
+                    listener.message,
+                    "⚡ <i>File exceeds Seedr 4GB limit — switching directly to qBittorrent...</i>",
+                )
+                await add_qb_torrent(
+                    listener,
+                    path,
+                    getattr(listener, "ratio", None),
+                    getattr(listener, "seed_time", None),
+                )
+                return
             retry_id = token_hex(4)
             _pending_seedr_retries[retry_id] = {
                 "user_id": listener.user_id,
@@ -256,6 +276,11 @@ async def add_seedr_download(listener, path):
                 f"seedrclean {listener.user_id} {retry_id}",
                 style=ButtonStyle.PRIMARY,
             )
+            if not Config.DISABLE_TORRENTS:
+                buttons.data_button(
+                    "⚡ Use qBit Directly",
+                    f"seedrclean {listener.user_id} qbit {retry_id}",
+                )
             buttons.data_button(
                 "Cancel",
                 f"seedrclean {listener.user_id} cancel {retry_id}",
@@ -263,7 +288,7 @@ async def add_seedr_download(listener, path):
             )
             await send_message(
                 listener.message,
-                f"⚠️ <b>Seedr Storage Full!</b>\n<code>{escape(err_msg)}</code>\n\nClick <b>Clean Seedr & Retry</b> to clear your Seedr account and start this task automatically.",
+                f"⚠️ <b>Seedr Storage Full!</b>\n<code>{escape(err_msg)}</code>\n\nClick <b>Clean Seedr & Retry</b> to clear your Seedr account or <b>Use qBit Directly</b>.",
                 buttons.build_menu(2),
             )
             return
@@ -282,6 +307,29 @@ async def seedr_clean_callback(_, query):
         _pending_seedr_retries.pop(retry_id, None)
         await query.answer("Cancelled")
         await delete_message(query.message)
+        return
+    if data[2] == "qbit":
+        retry_id = data[3] if len(data) > 3 else ""
+        entry = _pending_seedr_retries.pop(retry_id, None)
+        if not entry:
+            await query.answer("Task expired!", show_alert=True)
+            await delete_message(query.message)
+            return
+        await query.answer("Switching to qBittorrent...")
+        await delete_message(query.message)
+        from .qbit_download import add_qb_torrent
+
+        listener = entry["listener"]
+        listener.is_seedr = False
+        listener.is_qbit = True
+        bot_loop.create_task(
+            add_qb_torrent(
+                listener,
+                entry["path"],
+                getattr(listener, "ratio", None),
+                getattr(listener, "seed_time", None),
+            )
+        )
         return
     retry_id = data[2]
     entry = _pending_seedr_retries.pop(retry_id, None)
