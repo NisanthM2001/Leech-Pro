@@ -38,6 +38,7 @@ from ..ext_utils.files_utils import (
     join_files,
     remove_excluded_files,
     move_and_merge,
+    strip_urls_from_name,
 )
 from ..ext_utils.links_utils import is_gdrive_id
 from ..ext_utils.status_utils import get_readable_file_size, get_readable_time
@@ -227,6 +228,27 @@ class TaskListener(TaskConfig):
             up_path = dl_path
 
         await remove_excluded_files(self.up_dir or self.dir, self.excluded_extensions)
+
+        if self.user_dict.get("REMOVE_URL", False):
+            from aiofiles.os import rename as aiorename
+            from os import walk as oswalk
+
+            if not self.is_file:
+                for root_dir, _, dir_files in await sync_to_async(oswalk, up_path):
+                    for fn in dir_files:
+                        new_fn = strip_urls_from_name(fn, is_dir=False)
+                        if new_fn != fn:
+                            src_f = f"{root_dir}/{fn}"
+                            dst_f = f"{root_dir}/{new_fn}"
+                            if not await aiopath.exists(dst_f):
+                                await aiorename(src_f, dst_f)
+            cleaned_name = strip_urls_from_name(self.name, is_dir=not self.is_file)
+            if cleaned_name != self.name:
+                new_up_path = f"{up_dir}/{cleaned_name}"
+                if not await aiopath.exists(new_up_path):
+                    await aiorename(up_path, new_up_path)
+                    self.name = cleaned_name
+                    up_path = new_up_path
 
         if not Config.QUEUE_ALL:
             async with queue_dict_lock:

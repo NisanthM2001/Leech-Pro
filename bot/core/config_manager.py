@@ -87,7 +87,7 @@ class Config:
     MEGA_PASSWORD = ""
     SEEDR_EMAIL = ""
     SEEDR_PASSWORD = ""
-    SEEDR_DELETE_FOLDER = False
+    SEEDR_DELETE_FOLDER = True
     DIRECT_LIMIT = 0
     MEGA_LIMIT = 0
     TORRENT_LIMIT = 0

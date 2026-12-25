@@ -180,6 +180,31 @@ async def count_files_and_folders(opath):
     return total_folders, total_files
 
 
+def strip_urls_from_name(name, is_dir=False):
+    from re import sub as re_sub
+
+    if not name:
+        return name
+    if is_dir:
+        stem, ext = name, ""
+    else:
+        stem, ext = ospath.splitext(name)
+    cleaned = re_sub(r"https?://\S+", "", stem, flags=I)
+    cleaned = re_sub(
+        r"(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\.(?:com|net|org|de|in|me|io|to|cc|tv|ws|xyz|info|biz|club|site|online|pro|live|vip|co|uk|us|ru|la|gg|sh|nz|mx|it|es|fr|nl|be|ch|at|se|no|dk|fi|pl|cz|sk|hu|ro|bg|gr|tr|ua|by|kz|uz|pk|bd|lk|np|mm|th|vn|id|my|ph|sg|hk|tw|jp|kr|cn|au|ca|br|ar|cl|pe|za|ng|ke|eg|ma|ae|sa)\b",
+        "",
+        cleaned,
+        flags=I,
+    )
+    cleaned = re_sub(r"@[A-Za-z0-9_]+", "", cleaned)
+    cleaned = re_sub(r"\[\s*\]|\(\s*\)", "", cleaned)
+    cleaned = re_sub(r"^[\s\-_|:.]+|[\s\-_|:.]+$", "", cleaned)
+    cleaned = re_sub(r"\s{2,}", " ", cleaned).strip()
+    if not cleaned:
+        return name
+    return f"{cleaned}{ext}"
+
+
 def get_base_name(orig_path):
     extension = next(
         (ext for ext in ARCH_EXT if orig_path.strip().lower().endswith(ext)), ""

@@ -437,13 +437,7 @@ async def get_user_settings(from_user, stype="main"):
         )
         buttons.data_button("Mirror Settings", f"userset {user_id} mirror")
         buttons.data_button("Leech Settings", f"userset {user_id} leech")
-        buttons.data_button("Uphoster Settings", f"userset {user_id} uphoster")
         buttons.data_button("FF Media Settings", f"userset {user_id} ffset")
-        buttons.data_button("Clone Settings", f"userset {user_id} clone")
-        buttons.data_button("YT-DLP Settings", f"userset {user_id} ytdlp")
-        buttons.data_button(
-            "Misc Settings", f"userset {user_id} advanced", position="l_body"
-        )
         buttons.data_button("Export", f"userset {user_id} export", "footer")
         buttons.data_button("Import", f"userset {user_id} import", "footer")
 
@@ -458,6 +452,7 @@ async def get_user_settings(from_user, stype="main"):
                 "MEDIA_GROUP",
                 "STOP_DUPLICATE",
                 "DEFAULT_UPLOAD",
+                "REMOVE_URL",
             ]
         ):
             buttons.data_button(
@@ -534,6 +529,15 @@ async def get_user_settings(from_user, stype="main"):
             f"userset {user_id} tog USER_TOKENS {'f' if user_tokens else 't'}",
         )
 
+        if not Config.DISABLE_SEEDR:
+            buttons.data_button("Seedr Settings", f"userset {user_id} seedr")
+
+        remove_url = user_dict.get("REMOVE_URL", False)
+        buttons.data_button(
+            f"Remove Link in Name: {'ON' if remove_url else 'OFF'}",
+            f"userset {user_id} tog REMOVE_URL {'f' if remove_url else 't'}",
+        )
+
         buttons.data_button("Back", f"userset {user_id} back", "footer")
         buttons.data_button(
             "Close", f"userset {user_id} close", "footer", style=ButtonStyle.DANGER
@@ -545,7 +549,8 @@ async def get_user_settings(from_user, stype="main"):
 ┟ <b>Name</b> → {user_name}
 ┃
 ┠ <b>Default Upload Package</b> → <b>{du}</b>
-┖ <b>Default Usage Mode</b> → <b>{tr}'s</b> token/config
+┠ <b>Default Usage Mode</b> → <b>{tr}'s</b> token/config
+┖ <b>Remove Link in Name</b> → <b>{'Enabled' if remove_url else 'Disabled'}</b>
 """
 
     elif stype == "leech":
@@ -965,16 +970,32 @@ async def get_user_settings(from_user, stype="main"):
 ┖ <b>Drive Categories:</b> 
    {drive_cat_display}"""
     elif stype == "mirror":
-        buttons.data_button("RClone Tools", f"userset {user_id} rclone")
-        rccmsg = "Exists" if await aiopath.exists(rclone_conf) else "Not Exists"
-        if user_dict.get("RCLONE_PATH", False):
-            rccpath = user_dict["RCLONE_PATH"]
-        elif RP := Config.RCLONE_PATH:
-            rccpath = RP
+        buttons.data_button("Default Gdrive ID", f"userset {user_id} menu GDRIVE_ID")
+        buttons.data_button("Default Index URL", f"userset {user_id} menu INDEX_URL")
+        buttons.data_button("Token.pickle", f"userset {user_id} menu TOKEN_PICKLE")
+        if (
+            user_dict.get("STOP_DUPLICATE", False)
+            or "STOP_DUPLICATE" not in user_dict
+            and Config.STOP_DUPLICATE
+        ):
+            buttons.data_button(
+                "Disable Stop Duplicate", f"userset {user_id} tog STOP_DUPLICATE f"
+            )
+            sd_msg = "Enabled"
         else:
-            rccpath = "None"
+            buttons.data_button(
+                "Enable Stop Duplicate",
+                f"userset {user_id} tog STOP_DUPLICATE t",
+            )
+            sd_msg = "Disabled"
+        buttons.data_button(
+            "User Drive Categories", f"userset {user_id} menu DRIVE_CAT", "header"
+        )
+        buttons.data_button("Back", f"userset {user_id} back", "footer")
+        buttons.data_button(
+            "Close", f"userset {user_id} close", "footer", style=ButtonStyle.DANGER
+        )
 
-        buttons.data_button("GDrive Tools", f"userset {user_id} gdrive")
         tokenmsg = "Exists" if await aiopath.exists(token_pickle) else "Not Exists"
         if user_dict.get("GDRIVE_ID", False):
             gdrive_id = user_dict["GDRIVE_ID"]
@@ -982,37 +1003,16 @@ async def get_user_settings(from_user, stype="main"):
             gdrive_id = GI
         else:
             gdrive_id = "None"
-
         index = user_dict["INDEX_URL"] if user_dict.get("INDEX_URL", False) else "None"
-        if (
-            user_dict.get("STOP_DUPLICATE", False)
-            or "STOP_DUPLICATE" not in user_dict
-            and Config.STOP_DUPLICATE
-        ):
-            sd_msg = "Enabled"
-        else:
-            sd_msg = "Disabled"
-
-        buttons.data_button("Mega Tools", f"userset {user_id} mega")
-        if not Config.DISABLE_SEEDR:
-            buttons.data_button("Seedr Tools", f"userset {user_id} seedr")
-        if Config.DRIVE_CATEGORY_MODE:
-            dc_enabled = user_dict.get("drive_cat_mode", False)
-            buttons.data_button(
-                f"Drive Categories: {'ON' if dc_enabled else 'OFF'}",
-                f"userset {user_id} tog drive_cat_mode {'f' if dc_enabled else 't'}",
-                "header",
-            )
-        buttons.data_button("Back", f"userset {user_id} back", "footer")
-        buttons.data_button(
-            "Close", f"userset {user_id} close", "footer", style=ButtonStyle.DANGER
-        )
         btns = buttons.build_menu(2)
 
-        text = f"""⌬ <b>Mirror Settings :</b>
+        text = f"""⌬ <b>Mirror Settings (GDrive) :</b>
 ┟ <b>Name</b> → {user_name}
 ┃
-┖ <b>Bot Stop Duplicate</b> → <b>{sd_msg}</b>
+┠ <b>Gdrive ID</b> → <code>{gdrive_id}</code>
+┠ <b>Index URL</b> → <code>{index}</code>
+┠ <b>GDrive token.pickle</b> → <b>{tokenmsg}</b>
+┖ <b>Stop Duplicate</b> → <b>{sd_msg}</b>"""
 """
 
     elif stype == "mega":
@@ -2190,10 +2190,10 @@ async def edit_user_settings(client, query):
         await query.answer()
         update_user_ldata(user_id, data[3], data[4] == "t")
         if data[3] == "STOP_DUPLICATE":
-            back_to = "gdrive"
+            back_to = "mirror"
         elif data[3] == "drive_cat_mode":
             back_to = "mirror"
-        elif data[3] == "USER_TOKENS":
+        elif data[3] in ("USER_TOKENS", "REMOVE_URL"):
             back_to = "general"
         elif data[3] == "USE_DEFAULT_COOKIE":
             back_to = "ytdlp"
