@@ -1013,7 +1013,6 @@ async def get_user_settings(from_user, stype="main"):
 ┠ <b>Index URL</b> → <code>{index}</code>
 ┠ <b>GDrive token.pickle</b> → <b>{tokenmsg}</b>
 ┖ <b>Stop Duplicate</b> → <b>{sd_msg}</b>"""
-"""
 
     elif stype == "mega":
         mega_email = user_dict.get("MEGA_EMAIL", "")
