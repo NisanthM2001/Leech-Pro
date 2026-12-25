@@ -65,10 +65,10 @@ class CustomFilters:
 
     authorized = create(authorized_user)
 
-    async def authorized_usetting(self, _, update):
+    async def authorized_usetting(self, client, update):
         uid = (update.from_user or update.sender_chat).id
         is_exists = False
-        if await CustomFilters.authorized("", update):
+        if await CustomFilters.authorized(client, update):
             is_exists = True
         elif (chat := getattr(_source_message(update), "chat", None)) and (
             chat.type == ChatType.PRIVATE

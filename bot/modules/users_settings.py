@@ -16,7 +16,7 @@ from pyrogram.enums import ChatType
 from pyrogram.handlers import MessageHandler
 
 
-from .. import auth_chats, excluded_extensions, sudo_users, user_data
+from .. import LOGGER, auth_chats, excluded_extensions, sudo_users, user_data
 from ..core.config_manager import Config
 from ..core.seedr_client import SeedrClient
 from ..core.tg_client import TgClient
@@ -419,7 +419,12 @@ Here I will explain how to use mltb.* which is reference to files you want to wo
 
 async def get_user_settings(from_user, stype="main"):
     user_id = from_user.id
-    user_name = from_user.mention(style="html")
+    display_name = escape(
+        getattr(from_user, "first_name", None)
+        or getattr(from_user, "title", None)
+        or str(user_id)
+    )
+    user_name = f"<a href='tg://user?id={user_id}'>{display_name}</a>"
     buttons = ButtonMaker()
     rclone_conf = f"rclone/{user_id}.conf"
     token_pickle = f"tokens/{user_id}.pickle"
@@ -1349,9 +1354,13 @@ async def send_user_settings(_, message):
             "User settings are not available for anonymous admins or channels.",
         )
         return
-    handler_dict[from_user.id] = False
-    msg, button = await get_user_settings(from_user)
-    await send_message(message, msg, button)
+    try:
+        handler_dict[from_user.id] = False
+        msg, button = await get_user_settings(from_user)
+        await send_message(message, msg, button)
+    except Exception as e:
+        LOGGER.error(f"send_user_settings failed: {e}", exc_info=True)
+        await send_message(message, f"Failed to open user settings: <code>{escape(str(e))}</code>")
 
 
 @new_task
