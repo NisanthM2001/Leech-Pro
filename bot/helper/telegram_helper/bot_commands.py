@@ -51,7 +51,7 @@ class BotCommands:
         "BlackList": ["blacklist", "bl"],
         "RmBlackList": ["rmblacklist", "rbl"],
         "BotSet": ["bsetting", "bs"],
-        "UserSet": ["usetting", "us"],
+        "UserSet": ["usetting", "usettings", "us"],
         "LockSession": ["lockmysession", "lms"],
         "Select": ["select", "sel"],
         "CategorySelect": ["category", "ctsel"],

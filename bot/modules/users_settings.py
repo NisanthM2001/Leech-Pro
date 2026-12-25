@@ -10,7 +10,6 @@ from time import time
 
 from aiofiles.os import makedirs, remove
 from aiofiles.os import path as aiopath
-from langcodes import Language
 from pyrogram.filters import create
 from pyrogram.enums import ChatType
 from pyrogram.handlers import MessageHandler
@@ -472,10 +471,35 @@ async def get_user_settings(from_user, stype="main"):
         )
 
         if (lc := getattr(from_user, "language_code", None)):
-            try:
-                lang_display = Language.get(lc).display_name()
-            except Exception:
-                lang_display = lc
+            _lang_map = {
+                "en": "English",
+                "hi": "Hindi",
+                "ta": "Tamil",
+                "te": "Telugu",
+                "ml": "Malayalam",
+                "kn": "Kannada",
+                "bn": "Bengali",
+                "mr": "Marathi",
+                "gu": "Gujarati",
+                "pa": "Punjabi",
+                "ur": "Urdu",
+                "es": "Spanish",
+                "fr": "French",
+                "de": "German",
+                "it": "Italian",
+                "pt": "Portuguese",
+                "ru": "Russian",
+                "ar": "Arabic",
+                "ja": "Japanese",
+                "ko": "Korean",
+                "zh": "Chinese",
+                "id": "Indonesian",
+                "tr": "Turkish",
+                "vi": "Vietnamese",
+                "th": "Thai",
+            }
+            base_lc = str(lc).split("-")[0].lower()
+            lang_display = _lang_map.get(base_lc, str(lc))
         else:
             lang_display = "N/A"
         username_display = f"@{from_user.username}" if getattr(from_user, "username", None) else "N/A"
