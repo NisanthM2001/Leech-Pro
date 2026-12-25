@@ -158,5 +158,23 @@ class SeedrClient:
             "delete", {"delete_arr": dumps([{"type": item_type, "id": item_id}])}
         )
 
+    async def clear_all(self):
+        res = await self.list_contents("0")
+        if not isinstance(res, dict):
+            return
+        items = []
+        for t in res.get("torrents", []):
+            tid = t.get("id") or t.get("user_torrent_id")
+            if tid:
+                items.append({"type": "torrent", "id": tid})
+        for f in res.get("folders", []):
+            if f.get("id"):
+                items.append({"type": "folder", "id": f["id"]})
+        for f in res.get("files", []):
+            if f.get("folder_file_id"):
+                items.append({"type": "file", "id": f["folder_file_id"]})
+        if items:
+            await self._api("delete", {"delete_arr": dumps(items)})
+
 
 seedr = SeedrClient()

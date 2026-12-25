@@ -1,9 +1,13 @@
 from asyncio import sleep
+from html import escape
 from secrets import token_hex
 
-from .... import LOGGER, task_dict, task_dict_lock, user_data
+from pyrogram.enums import ButtonStyle
+
+from .... import LOGGER, bot_loop, task_dict, task_dict_lock, user_data
 from ....core.config_manager import Config
 from ....core.seedr_client import SeedrClient
+from ...ext_utils.bot_utils import new_task
 from ...ext_utils.task_manager import (
     check_running_tasks,
     stop_duplicate_check,
@@ -14,7 +18,15 @@ from ...listeners.direct_listener import DirectListener
 from ...mirror_leech_utils.status_utils.direct_status import DirectStatus
 from ...mirror_leech_utils.status_utils.queue_status import QueueStatus
 from ...mirror_leech_utils.status_utils.seedr_status import SeedrStatus
-from ...telegram_helper.message_utils import send_status_message
+from ...telegram_helper.button_build import ButtonMaker
+from ...telegram_helper.message_utils import (
+    delete_message,
+    edit_message,
+    send_message,
+    send_status_message,
+)
+
+_pending_seedr_retries = {}
 
 
 def _match_folder(folders, names, known_ids, torrent_gone):
@@ -229,4 +241,67 @@ async def add_seedr_download(listener, path):
             except Exception:
                 pass
         await _delete_seedr_folder(seedr_client, torrent_download_dir)
-        await listener.on_download_error(f"{e}".strip())
+        err_msg = f"{e}".strip()
+        err_lower = err_msg.lower()
+        if "not enough space" in err_lower or "queue is full" in err_lower:
+            retry_id = token_hex(4)
+            _pending_seedr_retries[retry_id] = {
+                "user_id": listener.user_id,
+                "listener": listener,
+                "path": path,
+            }
+            buttons = ButtonMaker()
+            buttons.data_button(
+                "🧹 Clean Seedr & Retry",
+                f"seedrclean {listener.user_id} {retry_id}",
+                style=ButtonStyle.PRIMARY,
+            )
+            buttons.data_button(
+                "Cancel",
+                f"seedrclean {listener.user_id} cancel {retry_id}",
+                style=ButtonStyle.DANGER,
+            )
+            await send_message(
+                listener.message,
+                f"⚠️ <b>Seedr Storage Full!</b>\n<code>{escape(err_msg)}</code>\n\nClick <b>Clean Seedr & Retry</b> to clear your Seedr account and start this task automatically.",
+                buttons.build_menu(2),
+            )
+            return
+        await listener.on_download_error(err_msg)
+
+
+@new_task
+async def seedr_clean_callback(_, query):
+    data = query.data.split()
+    user_id = query.from_user.id
+    if int(data[1]) != user_id:
+        await query.answer("Not yours!", show_alert=True)
+        return
+    if data[2] == "cancel":
+        retry_id = data[3] if len(data) > 3 else ""
+        _pending_seedr_retries.pop(retry_id, None)
+        await query.answer("Cancelled")
+        await delete_message(query.message)
+        return
+    retry_id = data[2]
+    entry = _pending_seedr_retries.pop(retry_id, None)
+    if not entry:
+        await query.answer("Task expired!", show_alert=True)
+        await delete_message(query.message)
+        return
+    await query.answer("Cleaning Seedr...")
+    await edit_message(query.message, "🧹 <i>Cleaning Seedr storage and retrying...</i>")
+    user_dict = user_data.get(user_id, {})
+    email = user_dict.get("SEEDR_EMAIL") or Config.SEEDR_EMAIL
+    password = user_dict.get("SEEDR_PASSWORD") or Config.SEEDR_PASSWORD
+    try:
+        sc = SeedrClient(email, password)
+        await sc.login()
+        await sc.clear_all()
+        await delete_message(query.message)
+        bot_loop.create_task(add_seedr_download(entry["listener"], entry["path"]))
+    except Exception as e:
+        await edit_message(
+            query.message,
+            f"❌ <b>Failed to clean Seedr:</b> <code>{escape(str(e))}</code>",
+        )

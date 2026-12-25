@@ -458,10 +458,12 @@ class TaskConfig:
                         self.user_dict.get("RCLONE_PATH") or Config.RCLONE_PATH
                     )
                 elif not self.is_uphoster and (
-                    (not self.up_dest and default_upload == "gd")
+                    (not self.up_dest and (default_upload == "gd" or self.is_clone))
                     or self.up_dest == "gd"
                 ):
-                    self.up_dest = self.user_dict.get("GDRIVE_ID") or Config.GDRIVE_ID
+                    self.up_dest = (
+                        self.user_dict.get("GDRIVE_ID") or Config.GDRIVE_ID or "root"
+                    )
                 elif not self.is_uphoster and (
                     (not self.up_dest and default_upload == "mega")
                     or self.up_dest == "mega"
@@ -493,6 +495,13 @@ class TaskConfig:
 
             if not self.up_dest:
                 raise ValueError("No Upload Destination!")
+
+            if is_gdrive_link(self.up_dest):
+                from .mirror_leech_utils.gdrive_utils.helper import GoogleDriveHelper
+
+                self.up_dest = GoogleDriveHelper().get_id_from_url(
+                    self.up_dest, self.user_id
+                )
 
             if self.up_dest in ("gdl", "rcl"):
                 pass

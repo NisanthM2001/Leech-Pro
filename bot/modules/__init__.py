@@ -33,6 +33,10 @@ from .mirror_leech import (
     nzb_leech,
     nzb_mirror,
     seedr_link,
+    seedr_leech,
+    seedr_mirror,
+    auto_link_menu,
+    autolink_callback,
     uphoster,
 )
 from .restart import (
@@ -95,6 +99,10 @@ __all__ = [
     "nzb_leech",
     "nzb_mirror",
     "seedr_link",
+    "seedr_leech",
+    "seedr_mirror",
+    "auto_link_menu",
+    "autolink_callback",
     "restart_bot",
     "restart_notification",
     "confirm_restart",

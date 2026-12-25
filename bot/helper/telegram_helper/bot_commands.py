@@ -8,7 +8,7 @@ class BotCommands:
 
     _static_commands = {
         "Mirror": ["mirror", "m"],
-        "QbMirror": ["qbmirror", "qm"],
+        "QbMirror": ["qbmirror", "qm", "abmirror", "ab"],
         "JdMirror": ["jdmirror", "jm"],
         "Ytdl": ["ytdl", "y"],
         "UpHoster": ["uphoster", "up"],
@@ -19,6 +19,8 @@ class BotCommands:
         "YtdlLeech": ["ytdlleech", "yl"],
         "NzbLeech": ["nzbleech", "nl"],
         "SeedrLink": ["seedrlink", "slink", "srlink"],
+        "SeedrMirror": ["seedrmirror", "srmirror", "srm"],
+        "SeedrLeech": ["seedrleech", "srleech", "srl"],
         "Clone": ["clone", "cl"],
         "Count": "count",
         "Delete": "del",

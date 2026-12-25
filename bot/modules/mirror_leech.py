@@ -71,6 +71,7 @@ from ..helper.telegram_helper.bot_commands import BotCommands
 from ..helper.telegram_helper.message_utils import (
     auto_delete_message,
     delete_links,
+    delete_message,
     edit_message,
     get_tg_link_message,
     send_message,
@@ -564,6 +565,96 @@ async def mirror(client, message):
 
 async def qb_mirror(client, message):
     bot_loop.create_task(Mirror(client, message, is_qbit=True).new_event())
+
+
+async def seedr_mirror(client, message):
+    if Config.DISABLE_SEEDR:
+        await message.reply("Seedr is currently disabled by the Bot Owner.")
+        return
+    bot_loop.create_task(Mirror(client, message, is_seedr=True).new_event())
+
+
+async def seedr_leech(client, message):
+    if Config.DISABLE_SEEDR:
+        await message.reply("Seedr is currently disabled by the Bot Owner.")
+        return
+    bot_loop.create_task(
+        Mirror(client, message, is_seedr=True, is_leech=True).new_event()
+    )
+
+
+async def auto_link_menu(client, message):
+    if not message.from_user:
+        return
+    from .users_settings import handler_dict as us_handler_dict
+
+    user_id = message.from_user.id
+    if us_handler_dict.get(user_id):
+        return
+    text = (message.text or message.caption or "").strip()
+    if text.startswith("/"):
+        return
+    doc = message.document
+    is_torrent_doc = bool(
+        doc and doc.file_name and doc.file_name.lower().endswith(".torrent")
+    )
+    first_token = text.split()[0] if text else ""
+    has_link = is_magnet(first_token) or is_url(first_token)
+    if not is_torrent_doc and not has_link:
+        return
+
+    buttons = ButtonMaker()
+    buttons.data_button("Leech", f"autolink {user_id} leech")
+    buttons.data_button("Mirror", f"autolink {user_id} mirror")
+    buttons.data_button("qBit Leech", f"autolink {user_id} qbleech")
+    buttons.data_button("qBit Mirror", f"autolink {user_id} qbmirror")
+    buttons.data_button("Seedr Leech", f"autolink {user_id} seedrleech")
+    buttons.data_button("Seedr Mirror", f"autolink {user_id} seedrmirror")
+    buttons.data_button("Cancel", f"autolink {user_id} close", position="footer")
+    await send_message(
+        message,
+        "<b>Choose an action for this link:</b>",
+        buttons.build_menu(2),
+    )
+
+
+@new_task
+async def autolink_callback(client, query):
+    data = query.data.split()
+    user_id = query.from_user.id
+    if int(data[1]) != user_id:
+        await query.answer("Not yours!", show_alert=True)
+        return
+    action = data[2]
+    if action == "close":
+        await query.answer("Cancelled")
+        await delete_message(query.message)
+        return
+    orig_msg = query.message.reply_to_message
+    if not orig_msg:
+        await query.answer("Original message not found!", show_alert=True)
+        await delete_message(query.message)
+        return
+    await query.answer()
+    await delete_message(query.message)
+    raw_text = (orig_msg.text or orig_msg.caption or "").strip()
+    orig_msg.text = f"/{action} {raw_text}".strip()
+    if action == "leech":
+        bot_loop.create_task(Mirror(client, orig_msg, is_leech=True).new_event())
+    elif action == "mirror":
+        bot_loop.create_task(Mirror(client, orig_msg).new_event())
+    elif action == "qbleech":
+        bot_loop.create_task(
+            Mirror(client, orig_msg, is_qbit=True, is_leech=True).new_event()
+        )
+    elif action == "qbmirror":
+        bot_loop.create_task(Mirror(client, orig_msg, is_qbit=True).new_event())
+    elif action == "seedrleech":
+        bot_loop.create_task(
+            Mirror(client, orig_msg, is_seedr=True, is_leech=True).new_event()
+        )
+    elif action == "seedrmirror":
+        bot_loop.create_task(Mirror(client, orig_msg, is_seedr=True).new_event())
 
 
 async def jd_mirror(client, message):

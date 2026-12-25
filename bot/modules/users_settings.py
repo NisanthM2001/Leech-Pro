@@ -1606,6 +1606,17 @@ async def set_option(_, message, option, rfunc):
         if not value.isdigit():
             value = get_size_bytes(value)
         value = min(int(value), TgClient.MAX_SPLIT_SIZE)
+    elif option == "GDRIVE_ID":
+        value = value.strip()
+        from ..helper.ext_utils.links_utils import is_gdrive_link
+        from ..helper.mirror_leech_utils.gdrive_utils.helper import GoogleDriveHelper
+
+        if is_gdrive_link(value):
+            try:
+                value = GoogleDriveHelper().get_id_from_url(value, user_id)
+            except Exception as err:
+                await send_message(message, f"Invalid Google Drive link: {escape(str(err))}")
+                return
     elif option == "LEECH_DUMP_CHATS":
         value = await parse_dump_chats(message, value)
         if value is None:

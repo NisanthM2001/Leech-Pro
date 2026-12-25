@@ -1,11 +1,14 @@
 # ruff: noqa: F403, F405
 
-from pyrogram.filters import command, regex
+from pyrogram.filters import command, document, regex, text
 from pyrogram.handlers import CallbackQueryHandler, EditedMessageHandler, MessageHandler
 from pyrogram.types import BotCommand
 
 from ..core.config_manager import Config
 from ..helper.ext_utils.help_messages import BOT_COMMANDS
+from ..helper.mirror_leech_utils.download_utils.seedr_download import (
+    seedr_clean_callback,
+)
 from ..helper.telegram_helper.bot_commands import BotCommands
 from ..helper.telegram_helper.filters import CustomFilters
 from ..modules import *
@@ -247,6 +250,33 @@ async def add_handlers():
     )
     TgClient.bot.add_handler(
         MessageHandler(
+            seedr_mirror,
+            filters=command(BotCommands.SeedrMirrorCommand, case_sensitive=True)
+            & CustomFilters.authorized,
+        )
+    )
+    TgClient.bot.add_handler(
+        MessageHandler(
+            seedr_leech,
+            filters=command(BotCommands.SeedrLeechCommand, case_sensitive=True)
+            & CustomFilters.authorized,
+        )
+    )
+    TgClient.bot.add_handler(
+        CallbackQueryHandler(autolink_callback, filters=regex("^autolink"))
+    )
+    TgClient.bot.add_handler(
+        CallbackQueryHandler(seedr_clean_callback, filters=regex("^seedrclean"))
+    )
+    TgClient.bot.add_handler(
+        MessageHandler(
+            auto_link_menu,
+            filters=(text | document) & ~regex(r"^/") & CustomFilters.authorized,
+        ),
+        group=1,
+    )
+    TgClient.bot.add_handler(
+        MessageHandler(
             uphoster,
             filters=command(BotCommands.UpHosterCommand, case_sensitive=True)
             & CustomFilters.authorized,
@@ -477,9 +507,21 @@ async def add_handlers():
         if not Config.DISABLE_SEEDR:
             BOT_COMMANDS = insert_at(
                 BOT_COMMANDS,
+                "SeedrLeech",
+                "[magnet/torrent] Leech files to Telegram via Seedr",
+                9,
+            )
+            BOT_COMMANDS = insert_at(
+                BOT_COMMANDS,
+                "SeedrMirror",
+                "[magnet/torrent] Mirror to Upload Destination via Seedr",
+                10,
+            )
+            BOT_COMMANDS = insert_at(
+                BOT_COMMANDS,
                 "SeedrLink",
                 "[magnet] Get direct Seedr HTTP download links",
-                9,
+                11,
             )
 
         if not Config.DISABLE_STREAM:
