@@ -364,6 +364,9 @@ class HypertgUpload(HypertgTransfer):
         else:
             kwargs["document"] = file_path
 
+        LOGGER.info(
+            f"HypertgUL direct send: {self._up_file} ({ospath.getsize(file_path)} B) key={key} -> chat={chat_id}"
+        )
         return await self._try_send(key, client, kwargs)
 
     async def cancel(self):

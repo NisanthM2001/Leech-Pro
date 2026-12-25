@@ -253,6 +253,7 @@ async def add_seedr_download(listener, path):
 
                 listener.is_seedr = False
                 listener.is_qbit = True
+                listener.mode = ("#qBit", listener.mode[1])
                 await send_message(
                     listener.message,
                     "⚡ <i>File exceeds Seedr 4GB limit — switching directly to qBittorrent...</i>",

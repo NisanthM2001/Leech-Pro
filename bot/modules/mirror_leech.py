@@ -421,6 +421,19 @@ class Mirror(TaskListener):
         if len(self.link) > 0:
             LOGGER.info(self.link)
 
+        if (
+            file_ is None
+            and isinstance(self.link, str)
+            and (is_magnet(self.link) or self.link.endswith(".torrent"))
+            and not self.is_qbit
+            and not self.is_seedr
+            and not self.is_jd
+            and not self.is_nzb
+            and not Config.DISABLE_SEEDR
+            and all(_seedr_creds(self.user_id))
+        ):
+            self.is_seedr = True
+
         try:
             await self.before_start()
         except Exception as e:

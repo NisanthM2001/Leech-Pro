@@ -280,6 +280,22 @@ async def get_readable_message(sid, is_user, page_no=1, status="All", page_step=
             msg += f"\n┠ <b>Time</b> → <i>{task.seeding_time()}</i> | <b>Elapsed</b> → <i>{get_readable_time(elapsed)}</i>"
         else:
             msg += f"\n┠ <b>Size</b> → <i>{task.size()}</i>"
+        source_label = (
+            "Magnet / Torrent"
+            if (
+                task.listener.is_seedr
+                or task.listener.is_qbit
+                or task.listener.is_torrent
+            )
+            else "GDrive"
+            if (task.listener.is_gdrive or task.listener.is_clone)
+            else "YouTube / yt-dlp"
+            if task.listener.is_ytdlp
+            else "Telegram"
+            if task.listener.is_tg_clone
+            else "Direct Link"
+        )
+        msg += f"\n┠ <b>Source</b> → <i>{source_label}</i>"
         msg += f"\n┠ <b>Engine</b> → <i>{task.engine}</i>"
         msg += f"\n┠ <b>In Mode</b> → <i>{task.listener.mode[0]}</i>"
         msg += f"\n┠ <b>Out Mode</b> → <i>{task.listener.mode[1]}</i>"
